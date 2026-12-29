@@ -1,0 +1,4 @@
+Arquivos do Firebase JS SDK 13.5.1 (Google, licença Apache 2.0), copiados do pacote npm "firebase"
+(firebase-app.js, firebase-auth.js, firebase-firestore.js). A única mudança é o import do
+firebase-app.js, que aponta para a cópia local em vez do gstatic.com. Assim o app funciona sem
+internet depois da primeira visita.
