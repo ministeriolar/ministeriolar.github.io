@@ -142,17 +142,18 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 .c.h{background:color-mix(in srgb,var(--gold) 38%,var(--soft))}.c.t{box-shadow:0 0 0 2px var(--ink),0 0 12px rgba(201,164,92,.7)}.c.s{outline:2px solid var(--gold);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mut);margin-top:12px}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:13px;height:13px}
 .chips{display:flex;gap:8px;padding:2px 2px 8px;scroll-snap-type:x proximity}.chip{flex:none;border-radius:999px;font-weight:500;scroll-snap-align:start}.chip.on{background:var(--acc);color:var(--accInk);border-color:transparent}
-.months{border-radius:22px;background:var(--card);box-shadow:0 0 0 1px var(--line),inset 0 1px 0 var(--hi),0 20px 44px -34px var(--sh);overflow:hidden}
-.mo+.mo{border-top:1px solid var(--line)}
-.mh{width:100%;display:grid;grid-template-columns:1fr 64px 3.4em 18px;align-items:center;gap:12px;min-height:56px;padding:0 18px;border:0;border-radius:0;background:none;box-shadow:none;text-align:start;font-size:17px;font-weight:600}
-.mh:active{transform:none}.mh:hover{background:color-mix(in srgb,var(--gold) 6%,transparent)}
-.mn em{font-style:normal;font-size:11px;font-weight:500;margin-inline-start:8px;padding:2px 8px;border-radius:999px;color:#2b1f05;background:var(--metal);background-size:200% 200%;vertical-align:2px}
-.mp{height:4px;border-radius:4px;background:var(--soft);overflow:hidden}.mp i{display:block;height:100%;background:var(--metal);background-size:200% 100%}
-.mh small{font-size:13px;color:var(--mut);text-align:end;font-variant-numeric:tabular-nums;font-weight:400}
-.chev{width:9px;height:9px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg) translateY(-2px);transition:transform .3s cubic-bezier(.2,.8,.2,1);justify-self:center}
-.mo.open .chev{transform:rotate(-135deg) translateY(-2px)}
-.mo.open .mh{background:color-mix(in srgb,var(--gold) 8%,transparent)}
-.mo .days{margin:0;padding:4px 12px 10px}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(min-width:600px){.mgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.mgrid .chip{flex-direction:column;gap:6px;min-height:54px;padding:8px 6px;border-radius:14px;font-weight:600}
+.mgrid .chip b{font-weight:600;font-size:15px}
+.mgrid .chip.cur b::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-inline-start:5px;vertical-align:3px}
+.mp{width:70%;height:3px;border-radius:3px;background:var(--soft);overflow:hidden}.mp i{display:block;height:100%;background:var(--metal);background-size:200% 100%}
+.chip.on .mp{background:rgba(255,255,255,.25)}
+.mopen{margin-top:12px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line),inset 0 1px 0 var(--hi),0 20px 44px -34px var(--sh);padding:6px 12px 10px;animation:drop .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}}
+.mt{display:flex;align-items:center;justify-content:space-between;margin:8px 6px 2px;font-size:18px;font-weight:600}
+.mx{min-height:34px;padding:0 14px;border-radius:999px;font-size:13px}
+.mopen .days{margin:0}
 .days{list-style:none;padding:0;margin:10px 0 0}
 .days li{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);border-radius:12px}
 .days li.today{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 22%,transparent),transparent)}
@@ -245,13 +246,13 @@ function render(){ti=tiFor();
  let map='<section class="wrap sec'+rv('map')+'"><h3>O ano inteiro</h3><p class="sub">Cada quadradinho é um dia. Toque para abrir.</p><div class="year'+rv('year')+'">';
  for(let m=0;m<12;m++){map+='<div class="mrow" style="--i:'+m+'"><span>'+MC[m]+'</span><div class="cells">';PLAN.forEach((p,i)=>{if(+p[0].slice(0,2)===m+1)map+='<button class="c'+(isRead(i)?' r':(mask(i)?' h':''))+(i===ti?' t':'')+(i===sel?' s':'')+'" data-sel="'+i+'" aria-label="'+esc(label(i))+(isRead(i)?', lido':'')+'"></button>'});map+='</div></div>'}
  map+='</div><div class="legend"><span><i class="c r"></i>lido</span><span><i class="c h"></i>em andamento</span><span><i class="c"></i>a ler</span><span><i class="c t"></i>hoje</span></div></section>';
- let list='<section class="wrap sec'+rv('list')+'"><h3>Leituras por mês</h3><p class="sub">Toque no mês para ver as leituras.</p><div class="months">';
- for(let m=0;m<12;m++){const md=PLAN.filter(p=>+p[0].slice(0,2)===m+1),done=md.filter(p=>(state.p[p[0]]|0)===15).length,open=m===mon,now0=ti>=0&&+PLAN[ti][0].slice(0,2)===m+1;
-  list+='<div class="mo'+(open?' open':'')+'"><button class="mh" data-mon="'+m+'" aria-expanded="'+open+'"><span class="mn">'+cap(MES[m])+(now0?'<em>este mês</em>':'')+'</span><span class="mp"><i style="width:'+Math.round(done/md.length*100)+'%"></i></span><small>'+done+'/'+md.length+'</small><span class="chev" aria-hidden="true"></span></button>';
-  if(open){let n=0,rows='';PLAN.forEach((p,i)=>{if(+p[0].slice(0,2)!==m+1)return;const ok=isRead(i);rows+='<li style="--n:'+(n++)+'" class="'+(ok?'ok ':'')+(i===ti?'today':'')+'"><button class="chk'+(popKey==='d'+i?' pop':'')+'" data-tog="'+i+'" aria-pressed="'+ok+'" aria-label="'+(ok?'Desmarcar':'Marcar')+' dia '+(i+1)+'">'+(ok?'✓':(mask(i)?nParts(i)+'/4':''))+'</button><button class="txt" data-sel="'+i+'"><b>Dia '+(i+1)+' · '+esc(label(i))+(i===ti?' · hoje':'')+(mask(i)&&!ok?' · '+nParts(i)+'/4':'')+'</b><span>'+esc(p.slice(1).join(' · '))+'</span></button><a class="wai" target="_blank" rel="noopener" aria-label="Enviar dia '+(i+1)+' no WhatsApp" href="https://wa.me/?text='+encodeURIComponent(shareText(i))+'">'+WAICON+'</a></li>'});
- list+='<ol class="days'+(listAnim?' list-in':'')+'">'+rows+'</ol>'}
-  list+='</div>'}
- list+='</div></section>';
+ let list='<section class="wrap sec'+rv('list')+'"><h3>Leituras por mês</h3><p class="sub">Toque no mês para abrir as leituras. Toque de novo para fechar.</p><div class="mgrid">';
+ for(let m=0;m<12;m++){const md=PLAN.filter(p=>+p[0].slice(0,2)===m+1),done=md.filter(p=>(state.p[p[0]]|0)===15).length,now0=ti>=0&&+PLAN[ti][0].slice(0,2)===m+1;
+  list+='<button class="chip'+(m===mon?' on':'')+(now0?' cur':'')+'" data-mon="'+m+'" aria-expanded="'+(m===mon)+'" aria-label="'+cap(MES[m])+', '+done+' de '+md.length+' dias lidos"><b>'+cap(MC[m])+'</b><span class="mp"><i style="width:'+Math.round(done/md.length*100)+'%"></i></span></button>'}
+ list+='</div>';
+ if(mon>=0){let n=0,rows='';PLAN.forEach((p,i)=>{if(+p[0].slice(0,2)!==mon+1)return;const ok=isRead(i);rows+='<li style="--n:'+(n++)+'" class="'+(ok?'ok ':'')+(i===ti?'today':'')+'"><button class="chk'+(popKey==='d'+i?' pop':'')+'" data-tog="'+i+'" aria-pressed="'+ok+'" aria-label="'+(ok?'Desmarcar':'Marcar')+' dia '+(i+1)+'">'+(ok?'✓':(mask(i)?nParts(i)+'/4':''))+'</button><button class="txt" data-sel="'+i+'"><b>Dia '+(i+1)+' · '+esc(label(i))+(i===ti?' · hoje':'')+(mask(i)&&!ok?' · '+nParts(i)+'/4':'')+'</b><span>'+esc(p.slice(1).join(' · '))+'</span></button><a class="wai" target="_blank" rel="noopener" aria-label="Enviar dia '+(i+1)+' no WhatsApp" href="https://wa.me/?text='+encodeURIComponent(shareText(i))+'">'+WAICON+'</a></li>'});
+ list+='<div class="mopen"><p class="mt">'+cap(MES[mon])+'<button class="mx" data-mon="'+mon+'" aria-label="Fechar '+MES[mon]+'">Fechar</button></p><ol class="days'+(listAnim?' list-in':'')+'">'+rows+'</ol></div>'}
+ list+='</section>';
  const priv=acct==='off'?'':'<div class="privbox"><p><b>Privacidade</b></p><p>Quem entra com Google tem o nome, o e-mail e as marcações de leitura guardados no Firebase, do Google, só para salvar o progresso em qualquer aparelho. Quem não entra fica com tudo só neste aparelho.</p>'+(who?'<button class="danger" data-ask="apagar">Apagar meus dados da nuvem</button>':'')+'</div>';
  const foot='<section class="wrap sec foot'+rv('foot')+'"><div id="inst"></div><div class="acts">'+(ti>0?'<button data-ask="ate">Marcar todos os dias antes de hoje</button>':'')+'<button data-ask="zero">Zerar progresso</button></div><h3 style="margin-top:32px">Backup do progresso</h3><p class="sub">'+(who?'Seu progresso fica salvo na sua conta Google e aparece em qualquer aparelho em que você entrar. Se quiser, também dá para guardar uma cópia em arquivo.':'O progresso fica salvo neste aparelho. Antes de trocar de celular, exporte e depois importe no aparelho novo'+(acct==='off'?'.':', ou entre com Google lá em cima.'))+'</p><div class="acts"><button data-exp>Exportar progresso</button><label class="btn imp">Importar progresso<input type="file" accept=".json,application/json" id="impf" hidden></label></div>'+priv+'<p class="sub" style="margin-top:28px">Todo dia: Antigo Testamento, Novo Testamento, Salmos e Provérbios, no mesmo plano do livro A Bíblia 365 (NVI, Editora Mundo Cristão). Os limites de versículos podem variar 1 ou 2 versículos em relação ao livro impresso.</p><div class="sign"><div class="sm" aria-hidden="true"></div><span>LAR · Lugar de Adoração no Reino</span></div></section>';
  document.getElementById('app').innerHTML=head+card+map+list+foot;
