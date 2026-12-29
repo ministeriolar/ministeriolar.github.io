@@ -485,5 +485,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dayKey(ne
 addEventListener('online',()=>{if(acct==='loading'||ls.get('lardiario.uid'))bootCloud()});
 render();
 if(FIREBASE_CONFIG&&(ls.get('lardiario.uid')||ls.get('lardiario.redirect')==='1'))bootCloud();
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!PREVIEW)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!PREVIEW){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 }</script></body></html>
