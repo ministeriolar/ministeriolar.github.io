@@ -3,7 +3,7 @@
 // Quem não entra continua usando o app normalmente, com o progresso salvo só no aparelho.
 import { initializeApp } from './firebase/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from './firebase/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, onSnapshot, deleteField, serverTimestamp } from './firebase/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocFromServer, setDoc, onSnapshot, deleteField, serverTimestamp } from './firebase/firebase-firestore.js';
 
 const KEY = /^\d\d-\d\d$/;
 
@@ -50,12 +50,13 @@ async function connect(u) {
   const trusted = hooks.syncedUid() === u.uid && !hooks.dirty();
   if (!trusted) {
     let remote = null;
-    try { const s = await getDoc(myRef); remote = s.exists() ? clean(s.data().p) : {}; } catch (e) { remote = null; }
+    try { const s = await getDocFromServer(myRef); remote = s.exists() ? clean(s.data().p) : {}; } catch (e) { remote = null; }
     if (ref !== myRef) return;
     const local = hooks.getP();
     if (remote) {
       const merged = union(remote, local);
-      if (!same(merged, remote)) { hooks.setDirty(true); setDoc(myRef, { p: merged, t: serverTimestamp() }).catch(e => hooks.error(e)); }
+      // merge: true só acrescenta dias; nunca apaga o que outro aparelho salvou.
+      if (!same(merged, remote)) { hooks.setDirty(true); setDoc(myRef, { p: merged, t: serverTimestamp() }, { merge: true }).catch(e => hooks.error(e)); }
       hooks.setP(merged);
     } else if (Object.keys(clean(local)).length) {
       // Sem internet agora: manda o que tem no aparelho, e a nuvem junta quando a conexão voltar.
