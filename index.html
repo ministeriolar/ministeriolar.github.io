@@ -253,10 +253,9 @@ const label=i=>{const [m,d]=PLAN[i][0].split('-').map(Number);return (d===1?'1º
 const wday=i=>{const [m,d]=PLAN[i][0].split('-').map(Number);return new Date(Math.max(state.y,YEAR),m-1,d).toLocaleDateString('pt-BR',{weekday:'long'})};
 const mask=i=>state.p[PLAN[i][0]]|0;const isRead=i=>mask(i)===15;const nParts=i=>[0,1,2,3].filter(j=>mask(i)>>j&1).length;
 const oldYear=()=>state.y<YEAR;
-function shareText(i){const r=PLAN[i],url=/^https?:/.test(location.href)&&!/claude|artifact/.test(location.hostname)?location.origin+location.pathname:SITE;
- const head='*LAR Diário '+state.y+'*\n*Dia '+String(i+1).padStart(2,'0')+'/365* · '+label(i);
- const list=r.slice(1).map((x,j)=>(mask(i)>>j&1?'✅ ':'▫️ ')+x).join('\n');
- return head+'\n\n'+list+(isRead(i)?'\n\nLeitura do dia concluída ✨':'')+'\n\nLeia comigo:\n'+url}
+function shareText(i){const r=PLAN[i],url=(/^https?:/.test(location.href)&&!/claude|artifact/.test(location.hostname)?location.origin+location.pathname:SITE).replace(/\/$/,'');
+ /* Só letras e o ponto •, que todo celular mostra; sem emoji e sem números que o WhatsApp transforma em link. */
+ return '*LAR Diário · Dia '+(i+1)+' de 365*\n_'+label(i)+'_\n\n'+r.slice(1).map(x=>'• '+x).join('\n')+(isRead(i)?'\n\nLeitura do dia concluída.':'')+'\n\nLeia comigo:\n'+url}
 /* Sequência de dias seguidos; na virada do ano continua contando pelo ano anterior guardado. */
 function streak(){if(ti<0)return 0;let n=0,i=ti,map=state.p;if((map[PLAN[i][0]]|0)!==15)i--;
  for(;;){if(i<0){const prev=state.y===YEAR&&state.a[YEAR-1];if(!prev||map===prev)break;map=prev;i=364;continue}if((map[PLAN[i][0]]|0)!==15)break;n++;i--}return n}
