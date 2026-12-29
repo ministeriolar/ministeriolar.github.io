@@ -283,7 +283,7 @@ function render(){ti=tiFor();
  list+='<div class="mopen"><p class="mt">'+cap(MES[mon])+'<button class="mx" data-mon="'+mon+'" aria-label="Fechar '+MES[mon]+'">Fechar</button></p><ol class="days'+(listAnim?' list-in':'')+'">'+rows+'</ol></div>'}
  list+='</section>';
  const priv=acct==='off'?'':'<div class="privbox"><p><b>Privacidade</b></p><p>Quem entra com Google tem o nome, o e-mail e as marcações de leitura guardados no Firebase, do Google, só para salvar o progresso em qualquer aparelho. Quem não entra fica com tudo só neste aparelho.</p>'+(who?'<button class="danger" data-ask="apagar">Apagar meus dados da nuvem</button>':'')+'</div>';
- const foot='<section class="wrap sec foot'+rv('foot')+'"><div id="inst"></div><div class="acts">'+(ti>0?'<button data-ask="ate">Marcar todos os dias antes de hoje</button>':'')+'<button data-ask="zero">Zerar progresso</button></div><h3 style="margin-top:32px">Backup do progresso</h3><p class="sub">'+(who?'Seu progresso fica salvo na sua conta Google e aparece em qualquer aparelho em que você entrar. Se quiser, também dá para guardar uma cópia em arquivo.':'O progresso fica salvo neste aparelho. Antes de trocar de celular, exporte e depois importe no aparelho novo'+(acct==='off'?'.':', ou entre com Google lá em cima.'))+'</p><div class="acts"><button data-exp>Exportar progresso</button><label class="btn imp">Importar progresso<input type="file" accept=".json,application/json" id="impf" hidden></label></div>'+priv+'<p class="sub" style="margin-top:28px">Todo dia: Antigo Testamento, Novo Testamento, Salmos e Provérbios, no mesmo plano do livro A Bíblia 365 (NVI, Editora Mundo Cristão). Os limites de versículos podem variar 1 ou 2 versículos em relação ao livro impresso.</p><div class="sign"><div class="sm" aria-hidden="true"></div><span>LAR · Lugar de Adoração no Reino</span></div></section>';
+ const foot='<section class="wrap sec foot'+rv('foot')+'"><div id="inst"></div><div class="acts">'+(ti>0?'<button data-ask="ate">Marcar todos os dias antes de hoje</button>':'')+'<button data-ask="zero">Zerar progresso</button></div><h3 style="margin-top:32px">Backup do progresso</h3><p class="sub">'+(who?'Seu progresso fica salvo na sua conta Google e aparece em qualquer aparelho em que você entrar. Se quiser, também dá para guardar uma cópia em arquivo.':'O progresso fica salvo neste aparelho. Antes de trocar de celular, exporte e depois importe no aparelho novo'+(acct==='off'?'.':', ou entre com Google lá em cima.'))+'</p><div class="acts"><button data-exp>Exportar progresso</button><label class="btn imp">Importar progresso<input type="file" accept=".json,application/json" id="impf" hidden></label></div>'+priv+'<p class="sub" style="margin-top:28px">Todo dia: Antigo Testamento, Novo Testamento, Salmos e Provérbios, no mesmo plano do livro A Bíblia 365 (NVI, Editora Mundo Cristão). Os limites de versículos podem variar 1 ou 2 versículos em relação ao livro impresso.</p><p class="sub">Versículos da arte do status: Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles, licença Creative Commons Atribuição 3.0 Brasil.</p><div class="sign"><div class="sm" aria-hidden="true"></div><span>LAR · Lugar de Adoração no Reino</span></div></section>';
  document.getElementById('app').innerHTML=head+card+map+list+foot;
  
  renderInst();observe();parallax();
@@ -449,26 +449,36 @@ const SCENES=[
 function filmGrain(ctx,W,H,r){const c=document.createElement('canvas');c.width=c.height=200;const g=c.getContext('2d'),d=g.createImageData(200,200);for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=18}g.putImageData(d,0,0);ctx.fillStyle=ctx.createPattern(c,'repeat');ctx.fillRect(0,0,W,H);
  const v=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.8);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H)}
 function spaced(ctx,t,x,y,sp){const chars=[...t];const w=chars.reduce((a,c)=>a+ctx.measureText(c).width,0)+sp*(chars.length-1);let cx=x-w/2;ctx.textAlign='left';chars.forEach(c=>{ctx.fillText(c,cx,y);cx+=ctx.measureText(c).width+sp});ctx.textAlign='center'}
-/* Desenha a arte inteira. o = {day (1-365), date, refs [4], seal (imagem do selo ou null)} */
+function wrapText(ctx,text,max){const words=text.split(/\s+/),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>max&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+/* Desenha a arte inteira. o = {day (1-365), date, refs [4], verse {ref,text} ou null, seal (imagem do selo ou null)} */
 function paintStory(ctx,o){const W=ART_W,H=ART_H,r=artRand(o.day*7+3),sc=SCENES[(o.day-1)%SCENES.length](ctx,W,H,r);texturePass(ctx,W,H,artRand(o.day+11));grade(ctx,W,H);filmGrain(ctx,W,H,artRand(o.day));
- ctx.textAlign='center';const sh=on=>{ctx.shadowColor=on?'rgba(0,0,0,.45)':'transparent';ctx.shadowBlur=on?22:0;ctx.shadowOffsetY=on?2:0};sh(sc.shadow);
- ctx.fillStyle=sc.ink;ctx.font='600 104px Oswald, "Bebas Neue", Impact, sans-serif';spaced(ctx,'DIA '+o.day+' DE 365',W/2,430,6);
- ctx.fillStyle=sc.sub;ctx.font='300 42px Literata, Georgia, serif';ctx.fillText(o.date,W/2,505);
- ctx.fillStyle=sc.ink;ctx.globalAlpha=.55;ctx.fillRect(W/2-40,560,80,3);ctx.globalAlpha=1;
- ctx.fillStyle=sc.sub;ctx.font='400 34px Outfit, sans-serif';spaced(ctx,'HOJE EU LI',W/2,650,8);
- ctx.fillStyle=sc.ink;ctx.font='300 60px Literata, Georgia, serif';let y=740;o.refs.forEach(t=>{ctx.fillText(t,W/2,y);y+=82});
+ const sh=on=>{ctx.shadowColor=on?'rgba(0,0,0,.45)':'transparent';ctx.shadowBlur=on?22:0;ctx.shadowOffsetY=on?2:0};sh(sc.shadow);
+ // canto de cima: o dia (esquerda) e o que a pessoa leu (direita)
+ const top=250,L=84,R=W-84;ctx.textAlign='left';ctx.fillStyle=sc.ink;ctx.font='600 58px Oswald, Impact, sans-serif';ctx.fillText('DIA '+o.day,L,top+40);
+ ctx.fillStyle=sc.sub;ctx.font='400 26px Outfit, sans-serif';ctx.fillText('DE 365  ·  '+o.date.toUpperCase(),L,top+82);
+ ctx.textAlign='right';ctx.font='500 22px Outfit, sans-serif';ctx.fillStyle=sc.sub;ctx.fillText('H O J E   E U   L I',R,top+6);
+ ctx.fillStyle=sc.ink;ctx.font='300 30px Literata, Georgia, serif';o.refs.forEach((t,k)=>ctx.fillText(t,R,top+48+k*40));ctx.textAlign='center';
+ // centro: o versículo
+ if(o.verse){let size=64,lines;do{ctx.font='300 '+size+'px Literata, Georgia, serif';lines=wrapText(ctx,'“'+o.verse.text+'”',860);size-=3}while(lines.length*size*1.42>560&&size>40);size+=3;
+  const lh=size*1.42,blockH=lines.length*lh+90,y0=Math.max(520,840-blockH/2);ctx.fillStyle=sc.ink;lines.forEach((l,k)=>ctx.fillText(l,W/2,y0+size+k*lh));
+  const ry=y0+lines.length*lh+70;ctx.font='600 40px Outfit, sans-serif';ctx.fillText(o.verse.ref,W/2,ry);ctx.fillStyle=sc.sub;ctx.font='400 24px Outfit, sans-serif';ctx.fillText('Bíblia Livre',W/2,ry+40)}
  sh(false);if(o.seal){const S=118,c=document.createElement('canvas');c.width=c.height=S*2;const x=c.getContext('2d');x.drawImage(o.seal,0,0,S*2,S*2);x.globalCompositeOperation='source-in';const g=x.createLinearGradient(0,0,S*2,S*2);[[0,'#7a5a1d'],[.2,'#c9a45c'],[.35,'#f7e7b5'],[.5,'#d6b26a'],[.68,'#8f6c27'],[.82,'#e9cf8c'],[1,'#a37f33']].forEach(([a,b])=>g.addColorStop(a,b));x.fillStyle=g;x.fillRect(0,0,S*2,S*2);
   ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=26;ctx.shadowOffsetY=8;ctx.drawImage(c,W/2-S/2,1612-S/2,S,S);ctx.restore()}}
 
+/* Versículo do dia: lista pronta com até 3 opções por dia, tiradas das leituras daquele dia, na Bíblia Livre (licença CC BY 3.0 BR). */
+let versesP=null,artVerse=0;
+const loadVerses=()=>versesP||(versesP=fetch('versiculos.json').then(r=>r.ok?r.json():[]).catch(()=>{versesP=null;return[]}));
 async function drawArt(cv){
  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
- await Promise.all(['600 104px Oswald','300 60px Literata','400 34px Outfit'].map(f=>document.fonts?document.fonts.load(f):0)).catch(()=>{});
+ await Promise.all(['600 58px Oswald','300 60px Literata','400 26px Outfit','600 40px Outfit'].map(f=>document.fonts?document.fonts.load(f):0)).catch(()=>{});
  let seal=null;try{seal=await loadImg('brand/selo-branco.png')}catch(e){}
- paintStory(ctx,{day:sel+1,date:label(sel),refs:PLAN[sel].slice(1),seal});
+ const V=(await loadVerses())[sel]||[];const v=V.length?V[artVerse%V.length]:null;
+ const sw=document.querySelector('[data-artswap]');if(sw)sw.hidden=V.length<2;
+ paintStory(ctx,{day:sel+1,date:label(sel),refs:PLAN[sel].slice(1),verse:v?{ref:v[0],text:v[1]}:null,seal});
 }
 function openShare(){
- const done=isRead(sel);
- const html='<p class="sk">Dia '+(sel+1)+' · '+(done?'leitura concluída':'leitura em andamento')+'</p><h3>'+(done?'Postar no status':'Arte para o status')+'</h3><div class="artw"><canvas id="artcv" width="1080" height="1920" aria-label="Arte para o status com as leituras do dia"></canvas></div><button class="done" data-sharego>Compartilhar</button><p class="sn">No WhatsApp, escolha “Meu status”.</p><button class="sc" data-close>Agora não</button>';
+ const done=isRead(sel);artVerse=0;
+ const html='<p class="sk">Dia '+(sel+1)+' · '+(done?'leitura concluída':'leitura em andamento')+'</p><h3>'+(done?'Postar no status':'Arte para o status')+'</h3><div class="artw"><canvas id="artcv" width="1080" height="1920" aria-label="Arte para o status com as leituras do dia"></canvas></div><button class="done" data-sharego>Compartilhar</button><button class="sc" data-artswap hidden>Trocar versículo</button><p class="sn">No WhatsApp, escolha “Meu status”. Versículo da Bíblia Livre.</p><button class="sc" data-close>Agora não</button>';
  if(!openSheet(html)){msg('Seu navegador não abre a arte. Tente pelo Chrome.');return}
  drawArt(document.getElementById('artcv'));
 }
@@ -547,6 +557,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if('installgo' in d){installGo()}
  else if('share' in d){openShare()}
  else if('sharego' in d){shareArt()}
+ else if('artswap' in d){artVerse++;const cv=document.getElementById('artcv');if(cv)drawArt(cv)}
  else if(d.copy){navigator.clipboard.writeText(shareText(+d.copy)).then(()=>msg('Texto copiado.'),()=>msg('Não deu para copiar aqui.'))}
  else if(d.ask){ask(d.ask)}
  else if(d.yes){doYes(d.yes)}

@@ -12,3 +12,7 @@ O login usa o Firebase (Authentication + Firestore). A configuração fica na li
 ## Diretrizes teológicas
 
 Todo texto novo do app (estudos, devocionais, legendas, incentivos) segue o arquivo `diretrizes-teologicas.md`, enviado pelo Ministério LAR.
+
+## Versículos da arte do status
+
+`versiculos.json` tem até 3 versículos por dia, tirados das leituras daquele dia, da **Bíblia Livre (BLIVRE)**, Copyright © Diego Santos, Mario Sérgio e Marco Teles, licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). A escolha foi automática e pode ser revisada pela igreja.
