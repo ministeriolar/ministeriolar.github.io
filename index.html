@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAR Diário 2027</title><meta name="theme-color" content="#0c0c0e"><meta name="description" content="Plano de leitura bíblica anual: Antigo e Novo Testamento, Salmos e Provérbios todo dia."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LAR Diário"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preload" as="image" href="brand/selo-branco.png"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"><style id="css">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAR Diário 2027</title><meta name="theme-color" content="#0c0c0e"><meta name="description" content="Plano de leitura bíblica anual: Antigo e Novo Testamento, Salmos e Provérbios todo dia."><meta property="og:type" content="website"><meta property="og:title" content="LAR Diário 2027 · Plano de leitura bíblica"><meta property="og:description" content="Quatro leituras por dia, de janeiro a dezembro, com o Ministério LAR."><meta property="og:image" content="https://omaia-motion.github.io/lar-diario/brand/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LAR Diário"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preload" as="image" href="brand/selo-branco.png"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"><style id="css">
 /* LAR Diário · edição 2027
    VOICE: calmo, devocional, premium
    IDEA: o selo da LAR em ouro, como uma medalha, sobre o preto; o dia de hoje é a página marcada pela fita
@@ -238,6 +238,7 @@ let state;try{state=normState(JSON.parse(ls.get('lardiario')||'null'))}catch(e){
 const fresh=s=>{if(s.y<START&&!Object.keys(s.p).length)s.y=START;return s};fresh(state);
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MC=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const SITE='https://omaia-motion.github.io/lar-diario/';
 const LAB=['Antigo Testamento','Novo Testamento','Salmos','Provérbios'];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -252,7 +253,10 @@ const label=i=>{const [m,d]=PLAN[i][0].split('-').map(Number);return (d===1?'1º
 const wday=i=>{const [m,d]=PLAN[i][0].split('-').map(Number);return new Date(Math.max(state.y,YEAR),m-1,d).toLocaleDateString('pt-BR',{weekday:'long'})};
 const mask=i=>state.p[PLAN[i][0]]|0;const isRead=i=>mask(i)===15;const nParts=i=>[0,1,2,3].filter(j=>mask(i)>>j&1).length;
 const oldYear=()=>state.y<YEAR;
-function shareText(i){const r=PLAN[i];return '📖 *LAR Diário '+state.y+' · Dia '+String(i+1).padStart(2,'0')+'/365* ('+label(i)+')\n\n'+r.slice(1).map((x,j)=>(mask(i)>>j&1?'✅ ':'• ')+x).join('\n')+(isRead(i)?'\n\n✅ Leitura do dia completa!':'')+(/^https?:/.test(location.href)&&!/claude|artifact/.test(location.hostname)?'\n\nAcompanhe também: '+location.origin+location.pathname:'\n\nAcompanhe também: https://omaia-motion.github.io/lar-diario/')}
+function shareText(i){const r=PLAN[i],url=/^https?:/.test(location.href)&&!/claude|artifact/.test(location.hostname)?location.origin+location.pathname:SITE;
+ const head='*LAR Diário '+state.y+'*\n*Dia '+String(i+1).padStart(2,'0')+'/365* · '+label(i);
+ const list=r.slice(1).map((x,j)=>(mask(i)>>j&1?'✅ ':'▫️ ')+x).join('\n');
+ return head+'\n\n'+list+(isRead(i)?'\n\nLeitura do dia concluída ✨':'')+'\n\nLeia comigo:\n'+url}
 /* Sequência de dias seguidos; na virada do ano continua contando pelo ano anterior guardado. */
 function streak(){if(ti<0)return 0;let n=0,i=ti,map=state.p;if((map[PLAN[i][0]]|0)!==15)i--;
  for(;;){if(i<0){const prev=state.y===YEAR&&state.a[YEAR-1];if(!prev||map===prev)break;map=prev;i=364;continue}if((map[PLAN[i][0]]|0)!==15)break;n++;i--}return n}
