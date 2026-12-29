@@ -8,3 +8,7 @@ O login usa o Firebase (Authentication + Firestore). A configuração fica na li
 
 - Android (Chrome): abra o link e toque em "Instalar app".
 - iPhone/iPad (Safari): Compartilhar > "Adicionar à Tela de Início".
+
+## Diretrizes teológicas
+
+Todo texto novo do app (estudos, devocionais, legendas, incentivos) segue o arquivo `diretrizes-teologicas.md`, enviado pelo Ministério LAR.
