@@ -18,7 +18,7 @@ def reset():
 
 def res(sc, w, h, samples):
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
-    sc.cycles.samples = samples
+    sc.cycles.samples = samples; sc.cycles.adaptive_threshold = .02
     sc.cycles.max_bounces = 6; sc.cycles.volume_bounces = 1; sc.cycles.volume_step_rate = 4
 
 def world_sky(sc, sun_elev_deg, sun_rot_deg, strength=1.0, haze=0.0, air=1.0, dust=1.0):
@@ -118,7 +118,7 @@ def birds(n, center, spread, size=.25, seed=1, mblur_dir=(1, 0, 0)):
         objs.append(o)
     return objs
 
-def dust_particles(n, bounds, seed=2, emit=2.0):
+def dust_particles(n, bounds, seed=2, emit=2.0, rmax=.012):
     random.seed(seed); m, nt = mat('dust'); n_ = nt.nodes; b = n_['Principled BSDF']
     b.inputs['Base Color'].default_value = (1, .9, .7, 1)
     try:
@@ -127,7 +127,7 @@ def dust_particles(n, bounds, seed=2, emit=2.0):
     b.inputs['Alpha'].default_value = .8
     for i in range(n):
         x = random.uniform(bounds[0][0], bounds[1][0]); y = random.uniform(bounds[0][1], bounds[1][1]); z = random.uniform(bounds[0][2], bounds[1][2])
-        sphere('d%d' % i, random.uniform(.004, .012), (x, y, z), m)
+        sphere('d%d' % i, random.uniform(.004, rmax) * (.4 if rmax < .012 else 1), (x, y, z), m)
 
 def compositor(sc, glare=True, warm=(1.05, 1.0, .92), lift_cool=True, bloom=.35):
     g = bpy.data.node_groups.new('Comp', 'CompositorNodeTree')
@@ -184,3 +184,82 @@ def clouds(name, loc, size, density=.6, scale=.004, cover=.55, seed=0):
     L.new(mul.outputs[0], vol.inputs['Density']); L.new(vol.outputs[0], n['Material Output'].inputs['Volume'])
     o.data.materials.append(m)
     return o
+
+# ---------- utilidades compartilhadas pelas cenas ----------
+from mathutils import noise as _noise
+def args():
+    return int(sys.argv[-4]), int(sys.argv[-3]), int(sys.argv[-2]), sys.argv[-1]
+def finish(sc, out):
+    sc.render.filepath = out; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
+    bpy.ops.render.render(write_still=True)
+def heightfield(name, fn, xr, yr, n=160, m=None, smooth=True):
+    def build(bm):
+        vs = []
+        for j in range(n + 1):
+            for i in range(n + 1):
+                x = xr[0] + (xr[1] - xr[0]) * i / n; y = yr[0] + (yr[1] - yr[0]) * j / n
+                vs.append(bm.verts.new((x, y, fn(x, y))))
+        for j in range(n):
+            for i in range(n):
+                a = j * (n + 1) + i; bm.faces.new((vs[a], vs[a + 1], vs[a + n + 2], vs[a + n + 1]))
+    o = bm_obj(name, build, m=m)
+    if smooth:
+        for pg in o.data.polygons: pg.use_smooth = True
+    return o
+def fbm(x, y, s=1.0, oct=5):
+    return _noise.fractal(Vector((x * s, y * s, 0)), .6, 2, oct)
+def noise_color_mat(name, c0, c1, scale=.5, rough=.85, bump=.2, bscale=20):
+    m, nt = mat(name); n = nt.nodes; L = nt.links; b = n['Principled BSDF']
+    tc = n.new('ShaderNodeTexCoord'); no = n.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = scale; no.inputs['Detail'].default_value = 8
+    rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (*c0, 1); rp.color_ramp.elements[1].color = (*c1, 1)
+    L.new(tc.outputs['Object'], no.inputs[0]); L.new(no.outputs['Fac'], rp.inputs[0]); L.new(rp.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = rough
+    if bump:
+        n2 = n.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = bscale; n2.inputs['Detail'].default_value = 10
+        bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
+        L.new(tc.outputs['Object'], n2.inputs[0]); L.new(n2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+    return m
+def grass(ground, count=60000, length=.3, color=(.12, .09, .025), children=18, radius=.006, seed=0):
+    ps = ground.modifiers.new('grass', 'PARTICLE_SYSTEM').particle_system; ps.seed = seed
+    st = ps.settings; st.type = 'HAIR'; st.count = count; st.hair_length = length
+    st.use_advanced_hair = True; st.brownian_factor = .03; st.factor_random = .35
+    st.child_type = 'INTERPOLATED'; st.child_percent = children; st.rendered_child_count = children; st.child_radius = .12; st.child_length = .8
+    st.radius_scale = radius; st.root_radius = 1; st.tip_radius = 0
+    hm, hnt = mat('hair%d' % seed); hb = hnt.nodes['Principled BSDF']
+    hb.inputs['Base Color'].default_value = (*color, 1); hb.inputs['Roughness'].default_value = .6
+    try: hb.inputs['Subsurface Weight'].default_value = .3
+    except Exception: pass
+    ground.data.materials.append(hm); st.material = len(ground.data.materials)
+    return ps
+def fog(density, size, loc, aniso=.7, color=(1, .92, .84)):
+    o = box('fog', size, loc); fm, fnt = mat('fogm'); fnt.nodes.remove(fnt.nodes['Principled BSDF'])
+    vol = fnt.nodes.new('ShaderNodeVolumePrincipled'); vol.inputs['Density'].default_value = density; vol.inputs['Anisotropy'].default_value = aniso; vol.inputs['Color'].default_value = (*color, 1)
+    fnt.links.new(vol.outputs[0], fnt.nodes['Material Output'].inputs['Volume']); o.data.materials.append(fm)
+    return o
+def simple_mat(name, color, rough=.5, metal=0.0, emit=0.0, ecolor=None, transmission=0.0, ior=1.45, sss=0.0):
+    m, nt = mat(name); b = nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    try: b.inputs['IOR'].default_value = ior
+    except Exception: pass
+    if transmission:
+        try: b.inputs['Transmission Weight'].default_value = transmission
+        except Exception: pass
+    if sss:
+        try: b.inputs['Subsurface Weight'].default_value = sss
+        except Exception: pass
+    if emit:
+        b.inputs['Emission Color'].default_value = (*(ecolor or color), 1); b.inputs['Emission Strength'].default_value = emit
+    return m
+def cyl(name, r, h, loc, m=None, seg=32, r2=None):
+    def b(bm):
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=(r if r2 is None else r2), depth=h)
+    o = bm_obj(name, b, loc, m)
+    for pg in o.data.polygons: pg.use_smooth = True
+    return o
+def point(name, loc, energy, color=(1, .7, .4), radius=.05):
+    d = bpy.data.lights.new(name, 'POINT'); d.energy = energy; d.color = color; d.shadow_soft_size = radius
+    o = bpy.data.objects.new(name, d); bpy.context.collection.objects.link(o); o.location = loc; return o
+def area(name, loc, look, energy, size=2, color=(1, .95, .9)):
+    d = bpy.data.lights.new(name, 'AREA'); d.energy = energy; d.color = color; d.size = size
+    o = bpy.data.objects.new(name, d); bpy.context.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
