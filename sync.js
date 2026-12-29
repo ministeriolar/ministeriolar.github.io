@@ -36,12 +36,17 @@ export function cleanState(d) {
 
 export function mergeStates(A, B) {
   A = cleanState(A); B = cleanState(B);
-  const y = Math.max(A.y, B.y), a = {};
+  // O ano em andamento vem de quem tem leituras marcadas; um aparelho novo, vazio, não empurra o ano.
+  const has = S => Object.keys(S.p).length > 0;
+  // Um ano já guardado (arquivado) nunca volta a ser o ano em andamento.
+  const yp = has(A) || has(B) ? Math.max(...[A, B].filter(has).map(S => S.y)) : Math.max(A.y, B.y);
+  const ya = Math.max(0, ...[A, B].flatMap(S => Object.keys(S.a).map(Number)));
+  const y = Math.max(yp, ya + 1 > 1 ? ya + 1 : 0), a = {};
   let p = {};
   for (const S of [A, B]) {
     for (const k in S.a) a[k] = union(a[k], S.a[k]);
-    if (S.y < y) { if (Object.keys(S.p).length) a[S.y] = union(a[S.y], S.p); }
-    else p = union(p, S.p);
+    if (S.y < y) { if (has(S)) a[S.y] = union(a[S.y], S.p); }
+    else if (S.y === y) p = union(p, S.p);
   }
   return { y, p, a };
 }
