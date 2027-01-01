@@ -467,7 +467,7 @@ function part(j){const k=PLAN[sel][0];const m=((state.p[k]|0)&full(sel))^(1<<j);
 function newYear(fresh){if(fresh&&Object.keys(state.p).length){const old=state.a[state.y]||{};for(const k in state.p)old[k]=(old[k]|0)|state.p[k];state.a[state.y]=old;state.p={}}state.y=YEAR;render();save();msg(fresh?'Bom começo! O progresso de '+(YEAR-1)+' ficou guardado.':'Seguindo de onde você parou.')}
 /* Versão simples: tamanho da letra, leitura dentro do app (Bíblia Livre) e leitura em voz alta. */
 /* Narração gravada: dias que já têm MP3 (1 = dia 1). Nos outros dias, o Ouvir usa a voz do celular. */
-const AUDIO_BASE=(window.LAR_AUDIO_BASE||'https://pub-8a38e26a77ac420b892f4fadce353876.r2.dev/');
+const AUDIO_BASE=(window.LAR_AUDIO_BASE||'audio/');
 const AUDIO_DAYS=new Set([1,2,3,4]);
 const audioFor=i=>AUDIO_DAYS.has(i+1)?AUDIO_BASE+'dia-'+String(i+1).padStart(3,'0')+'.mp3':'';
 const ZOOMS=[1,1.12,1.25,1.4];let zi=parseInt(ls.get('lardiario.zoom')||'0',10);if(!(zi>=0&&zi<ZOOMS.length))zi=0;
