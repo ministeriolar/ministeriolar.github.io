@@ -1,7 +1,7 @@
 {
   "name": "LAR Diário 2027",
   "short_name": "LAR Diário",
-  "description": "Plano de leitura bíblica anual: Antigo e Novo Testamento, Salmos e Provérbios todo dia.",
+  "description": "Plano de leitura bíblica anual em ordem cronológica: a Bíblia inteira em um ano.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
