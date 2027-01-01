@@ -11,17 +11,23 @@ def load(code):
     return V
 cache={}
 def verses(ref):
+    """Aceita 'Livro 1-3', 'Livro 5', 'Livro 3-4, 12, 28' (capítulos) e 'Livro 1:1-2:25' (versículos)."""
     if ';' in ref:return [x for part in ref.split(';') for x in verses(part)]
-    m=re.match(r'(.+?) (\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$',ref.strip())
-    b,c1,v1,c2,v2=m.group(1),int(m.group(2)),int(m.group(3)),m.group(4),int(m.group(5) or m.group(3));c2=int(c2) if c2 else c1
+    m=re.match(r'^(.+?) (\d.*)$',ref.strip()); b,rest=m.group(1),m.group(2)
     if b not in cache:cache[b]=load(FILES[b])
     V=cache[b];out=[]
-    for (c,v),t in sorted(V.items()):
-        if (c,v)>=(c1,v1) and (c,v)<=(c2,v2):out.append((b,c,v,t))
-    return out
+    if ':' in rest:
+        m=re.match(r'(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$',rest);c1,v1=int(m.group(1)),int(m.group(2));c2=int(m.group(3) or c1);v2=int(m.group(4) or v1)
+        return [(b,c,v,t) for (c,v),t in sorted(V.items()) if (c1,v1)<=(c,v)<=(c2,v2)]
+    chs=set()
+    for seg in rest.split(','):
+        x,_,y=seg.strip().partition('-');chs|=set(range(int(x),int(y or x)+1))
+    return [(b,c,v,t) for (c,v),t in sorted(V.items()) if c in chs]
 GOOD=['senhor','deus','coração','bem-aventurad','amor','ama','paz','confi','graça','fé','salva','luz','palavra','justo','justiça','alegr','misericórdia','força','esperança','refúgio','vida','sabedoria','pai','espírito','cristo','jesus','fiel','bondade','louv','eterno','socorro','caminho','verdade','perdo']
 BAD=['perec','saudaç','indign','tremor','perseg','ódio','odiar','odeia','matar','mata','morte','morto','sangue','ira','furor','destru','inimig','maldi','prostitu','espada','queim','castig','vingan','ímpio','ímpios','demônio','adulter','nu ','nua','cadáver','abomina','extermin','ferir','fere','feriu','sodom','mulher estranha','escravo','cort','chor','maldade','soberb','iníquo','perver','morre','assass','tormento']
 def norm(s):return s.lower()
+import chave
+KEYS=chave.parse()
 def score(t,book):
     l=len(t);s=0
     if l<45 or l>190:return -99
@@ -38,6 +44,8 @@ def score(t,book):
     if t.endswith('?'):s-=2.5
     if re.search(r'\b(y|el|los|las|que no)\b',t):s-=20
     s-=sum(5 for w in ('quebr','despedaç','ferro','feri','golpe','maligno','blasfêm','não vos perdoará','não será perdoad','não lhe será','cegos','gado','casco','abismo','eunuco','circunc','sacrifíc','holocaust','ofert','bode','carneiro','novilho','diabo','tentado','guisado','caça','morra','se não perdoardes','palpita','consumidos','ventre') if w in tl)
+    if re.search(r'^(Graça|Haja convosco|A todos que estais|Para (Timóteo|Tito)|Paz seja com)',t):s-=14
+    if re.search(r'\bgerou\b|\b\d+\b|mil|centos',tl):s-=6
     # fala de ímpios, zombadores ou de dúvida não serve como versículo do dia
     if re.search(r'(diz em seu coração|dizem|disseram|não há deus|deus se esqueceu|nunca verá|até quando|por que me|por que tu)',tl):s-=12
     s-=sum(4 for w in ('esquec','escond','tolo','insensat','zomba','escarne','soberb','orgulh','mentir','mentiros','engan','perverso','maus','iníquo','malfeitor','cilada','laço','armadilha','adúlter','preguiç','vergonha','choro','gemido','lágrima') if w in tl)
@@ -45,23 +53,31 @@ def score(t,book):
     s+={'Salmos':3,'Provérbios':2}.get(book,0)
     if book in('Romanos','1 Coríntios','2 Coríntios','Gálatas','Efésios','Filipenses','Colossenses','1 Tessalonicenses','2 Tessalonicenses','1 Timóteo','2 Timóteo','Tito','Hebreus','Tiago','1 Pedro','2 Pedro','1 João','Isaías'):s+=1.5
     return s
+def vscore(b,c,v,t):
+    if (b,c,v) in KEYS and len(t)<=280:
+        return 30-abs(len(t)-120)/60-(8 if re.search(r'\b(disse|dizendo|respondeu)\b',t.lower()) else 0)
+    return score(t,b)
 PT=json.loads(re.search(r'<script type="application/json" id="plan">(.*?)</script>',open('/home/claude/lar-diario/index.html',encoding='utf-8').read(),re.S).group(1))
 out=[];low=0
 for row in PT:
     cands=[]
-    for ref in [row[3],row[4],row[2],row[1]]:
-        best=sorted(((score(t,b),b,c,v,t) for b,c,v,t in verses(ref)),reverse=True)[:2]
-        cands+= [x for x in best if x[0]>-20]
+    for ref in row[1:]:
+        best=sorted(((vscore(b,c,v,t),b,c,v,t) for b,c,v,t in verses(ref)),reverse=True)[:5]
+        cands+= [x for x in best if x[0]>-2]
     cands=sorted(cands,reverse=True)
     pick=[]
     seen=set()
     for s,b,c,v,t in cands:
-        if b in seen and len(pick)<2:continue
+        if (b,c,v) not in KEYS and s<5 and pick: continue
+        if len(pick)>0 and abs(c-int(pick[-1][0].split(' ')[-1].split(':')[0]))==0 and (b+' '+str(c)) in [p[0].rsplit(':',1)[0] for p in pick] and len(cands)>4:continue
         t=re.sub(r'\s*(Salmo|Cântico|Oração|Masquil|Mictão)\b[^.]*:?$','',t).strip()
-        t=re.sub(r'\s+([.,;:!?])',r'\1',t).replace('”','').replace('“','').strip()
+        t=re.sub(r'([.;:!?,])([A-ZÁÉÍÓÚÂÊÔa-zá-ú])',r'\1 \2',t)
+        t=re.sub(r'\s+([.,;:!?])',r'\1',t)
+        t=re.sub(r'\s+(?:[1-3] )?[A-ZÁÉÍÓÚ][a-zá-ú]+ \d+:[\d,:\-]+\.?$','',t).strip()
+        t=t[0].upper()+t[1:].replace('”','').replace('“','').strip()
         pick.append([b+' '+str(c)+':'+str(v),t]);seen.add(b)
         if len(pick)==3:break
-    if not pick:low+=1
+    if not pick:low+=1; pick=[x for x in out[-1]] if out else []
     out.append(pick)
 json.dump(out,open('/tmp/edit/v7/versiculos.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('days',len(out),'empty',low)

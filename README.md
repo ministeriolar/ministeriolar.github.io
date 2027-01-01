@@ -1,6 +1,6 @@
 # LAR Diário
 
-Plano de leitura bíblica anual: Antigo Testamento, Novo Testamento, Salmos e Provérbios todo dia.
+Plano de leitura bíblica anual em ordem cronológica (plano do Projeto Timóteo): a Bíblia inteira em um ano, de 1 a 3 leituras por dia.
 
 App web instalável (PWA). O progresso fica salvo no aparelho de cada pessoa e, para quem entra com Google, também na conta, aparecendo em qualquer aparelho.
 
