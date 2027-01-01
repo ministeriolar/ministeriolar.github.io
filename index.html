@@ -471,7 +471,7 @@ const bookCache={};
 const loadBook=b=>bookCache[b]||(bookCache[b]=fetch('biblia/'+BK[b]+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete bookCache[b];throw e}));
 const parseRef=ref=>ref.split(';').map(x=>{const m=x.trim().match(/^(.+?)\s+(\d.*)$/),chs=[];m[2].split(',').forEach(g=>{const [a,z]=g.trim().split('-').map(Number);for(let c=a;c<=(z||a);c++)chs.push(c)});return {b:m[1],chs}});
 let rdState=null,spk=false;
-function ptVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/^pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null}
+function ptVoice(){const vs=speechSynthesis.getVoices(),br=vs.filter(v=>/^pt[-_]BR/i.test(v.lang)),pt=vs.filter(v=>/^pt/i.test(v.lang));return br.find(v=>v.localService)||pt.find(v=>v.localService)||br[0]||pt[0]||null}
 function setSpk(t){const s=document.querySelector('[data-speak] span');if(s)s.textContent=t}
 function stopSpeak(){spk=false;try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}setSpk('Ouvir a leitura')}
 const rnote=t=>{const e=document.getElementById('rmsg');if(e)e.textContent=t};
@@ -480,7 +480,7 @@ const TTS_HELP='Confira o volume de mídia do celular. Se continuar mudo, nas Co
 function speak(intro){
  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){rnote(inApp()?'Para ouvir, abra o LAR Diário no Chrome (o navegador do WhatsApp e do Instagram não fala).':'Este navegador não tem leitura em voz alta. Tente pelo Chrome.');return}
  if(spk&&!intro){stopSpeak();return}
- try{speechSynthesis.cancel()}catch(e){}
+ const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy){try{speechSynthesis.cancel()}catch(e){}}
  spk=true;setSpk('Parar de ouvir');rnote('');let k=0,started=false;
  const say=(t,then)=>{const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';const v=ptVoice();if(v)u.voice=v;u.rate=.92;
   u.onstart=()=>{started=true};u.onend=then;
@@ -489,8 +489,9 @@ function speak(intro){
   speechSynthesis.speak(u)};
  const next=()=>{if(!spk)return;if(!rdState||!rdState.plain){rdState&&(rdState.wait=next);return}
   if(k>=rdState.plain.length){spk=false;setSpk('Ouvir de novo');return}say(rdState.plain[k++],next)};
- say(intro||'Leitura de '+((rdState&&rdState.ref)||''),next);
- try{speechSynthesis.resume()}catch(e){}
+ const go=()=>{if(!spk)return;say(intro||'Leitura de '+((rdState&&rdState.ref)||''),next);try{speechSynthesis.resume()}catch(e){}};
+ /* No Chrome do Android, falar logo depois de cancelar faz a fala sumir: espera um instante. */
+ if(busy)setTimeout(go,160);else go();
  setTimeout(()=>{if(spk&&!started&&!speechSynthesis.speaking){spk=false;try{speechSynthesis.cancel()}catch(e){}setSpk('Ouvir a leitura');rnote('O celular não começou a falar. '+TTS_HELP)}},3500)}
 if('speechSynthesis' in window&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{});
 function onboard(){openSheet('<p class="sk">Bem-vindo ao LAR Diário</p><h3>É simples assim</h3><ol class="ob"><li><b>1</b><span>Toque em <strong>Ler agora</strong> para abrir a leitura do dia. Se preferir, toque em <strong>Ouvir</strong>.</span></li><li><b>2</b><span>Quando terminar, toque em <strong>Já li hoje</strong>.</span></li><li><b>3</b><span>Se quiser, toque em <strong>Compartilhar minha leitura</strong> para postar nos seus status ou mandar para alguém.</span></li></ol><button class="main2" data-close>Entendi, vamos ler</button>')}
