@@ -474,14 +474,25 @@ let rdState=null,spk=false;
 function ptVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/^pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null}
 function setSpk(t){const s=document.querySelector('[data-speak] span');if(s)s.textContent=t}
 function stopSpeak(){spk=false;try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}setSpk('Ouvir a leitura')}
-function speak(){const note=t=>{const e=document.getElementById('rmsg');if(e)e.textContent=t};
- if(!('speechSynthesis' in window)){note('Este celular não tem leitura em voz alta.');return}
- if(spk){stopSpeak();return}
- if(!rdState||!rdState.plain){note('Espere o texto carregar e toque de novo.');return}
- spk=true;setSpk('Parar de ouvir');let k=0;
- const next=()=>{if(!spk||!rdState||k>=rdState.plain.length){spk=false;setSpk('Ouvir de novo');return}
-  const u=new SpeechSynthesisUtterance(rdState.plain[k++]);u.lang='pt-BR';const v=ptVoice();if(v)u.voice=v;u.rate=.92;u.onend=next;u.onerror=()=>{spk=false;setSpk('Ouvir a leitura')};speechSynthesis.speak(u)};
- next()}
+const rnote=t=>{const e=document.getElementById('rmsg');if(e)e.textContent=t};
+const TTS_HELP='Confira o volume de mídia do celular. Se continuar mudo, nas Configurações do celular procure “Saída de texto para voz” e veja se o idioma está em Português (Brasil).';
+/* Fala a leitura em voz alta. A primeira fala sai direto do toque na tela, porque o Chrome do Android só deixa falar depois de um toque. */
+function speak(intro){
+ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){rnote(inApp()?'Para ouvir, abra o LAR Diário no Chrome (o navegador do WhatsApp e do Instagram não fala).':'Este navegador não tem leitura em voz alta. Tente pelo Chrome.');return}
+ if(spk&&!intro){stopSpeak();return}
+ try{speechSynthesis.cancel()}catch(e){}
+ spk=true;setSpk('Parar de ouvir');rnote('');let k=0,started=false;
+ const say=(t,then)=>{const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';const v=ptVoice();if(v)u.voice=v;u.rate=.92;
+  u.onstart=()=>{started=true};u.onend=then;
+  u.onerror=e=>{const r=e&&e.error;if(r==='interrupted'||r==='canceled')return;spk=false;setSpk('Ouvir a leitura');
+   rnote(r==='not-allowed'?'Toque em “Ouvir a leitura” para começar.':(r==='language-unavailable'||r==='voice-unavailable')?'Falta a voz em português no celular. '+TTS_HELP:'O celular não conseguiu falar agora. '+TTS_HELP)};
+  speechSynthesis.speak(u)};
+ const next=()=>{if(!spk)return;if(!rdState||!rdState.plain){rdState&&(rdState.wait=next);return}
+  if(k>=rdState.plain.length){spk=false;setSpk('Ouvir de novo');return}say(rdState.plain[k++],next)};
+ say(intro||'Leitura de '+((rdState&&rdState.ref)||''),next);
+ try{speechSynthesis.resume()}catch(e){}
+ setTimeout(()=>{if(spk&&!started&&!speechSynthesis.speaking){spk=false;try{speechSynthesis.cancel()}catch(e){}setSpk('Ouvir a leitura');rnote('O celular não começou a falar. '+TTS_HELP)}},3500)}
+if('speechSynthesis' in window&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{});
 function onboard(){openSheet('<p class="sk">Bem-vindo ao LAR Diário</p><h3>É simples assim</h3><ol class="ob"><li><b>1</b><span>Toque em <strong>Ler agora</strong> para abrir a leitura do dia. Se preferir, toque em <strong>Ouvir</strong>.</span></li><li><b>2</b><span>Quando terminar, toque em <strong>Já li hoje</strong>.</span></li><li><b>3</b><span>Se quiser, toque em <strong>Compartilhar minha leitura</strong> para postar nos seus status ou mandar para alguém.</span></li></ol><button class="main2" data-close>Entendi, vamos ler</button>')}
 
 /* Janela de baixo: leitura e confirmações. */
@@ -507,13 +518,13 @@ const EN={'Gênesis':'Genesis','Êxodo':'Exodus','Levítico':'Leviticus','Númer
 const toEN=ref=>ref.split(';').map(x=>{x=x.trim();const m=x.match(/^(.+?)\s+(\d.*)$/);return m?m[2].split(',').map(c=>(EN[m[1]]||m[1])+' '+c.trim()).join('; '):x}).join('; ');
 const VERS={nvi:{name:'NVI',sub:'Nova Versão Internacional',code:'NVI-PT'},ntlh:{name:'NTLH',sub:'Nova Tradução na Linguagem de Hoje',code:'NTLH'}};
 const bgUrl=(ref,v)=>'https://www.biblegateway.com/passage/?search='+encodeURIComponent(toEN(ref))+'&version='+VERS[v].code;
-async function openReader(i,j,listen){stopSpeak();const ref=PLAN[i][j+1],done=mask(i)>>j&1;
+async function openReader(i,j,listen){if(!listen)stopSpeak();const ref=PLAN[i][j+1],done=mask(i)>>j&1;
  const html='<div class="rdh"><div><p class="sk">'+labFor(ref)+' · Dia '+(i+1)+'</p><h3>'+esc(ref)+'</h3></div><button class="x" data-close>Fechar</button></div><div class="rdc"><button class="big alt" data-speak>'+SPK+'<span>Ouvir a leitura</span></button><div class="zm" role="group" aria-label="Tamanho da letra"><button data-zoom="-1" aria-label="Diminuir a letra"'+(zi===0?' disabled':'')+'>A−</button><button data-zoom="1" aria-label="Aumentar a letra"'+(zi===ZOOMS.length-1?' disabled':'')+'>A+</button></div></div><p class="note" id="rmsg" role="status"></p><div class="rdt" id="rdt"><p class="load">Carregando o texto…</p></div><div class="rdf">'+(done?'<p class="ok2">✓ Esta leitura já está marcada.</p><button class="main2" data-close>Fechar</button>':'<button class="main2" data-finish="'+i+':'+j+'">Terminei esta leitura ✓</button>')+'<p class="ext">Prefere outra tradução? Abra no site Bible Gateway: <a target="_blank" rel="noopener" href="'+bgUrl(ref,'nvi')+'">NVI</a> ou <a target="_blank" rel="noopener" href="'+bgUrl(ref,'ntlh')+'">NTLH</a>.</p><p class="cr">Texto: Bíblia Livre (BLIVRE), licença CC BY 3.0 BR.</p></div>';
  if(!openSheet(html,'reader')){open(bgUrl(ref,'nvi'),'_blank','noopener');return}
- const st=rdState={i,j,ref};
+ const st=rdState={i,j,ref};if(listen){setSpk('Parar de ouvir')}
  try{let h='';const plain=[];
   for(const p of parseRef(ref)){const bk=await loadBook(p.b);for(const c of p.chs){const vs=bk.c[String(c)]||[];h+='<h4>'+esc(p.b)+' '+c+'</h4><p>'+vs.map(([v,t])=>'<sup>'+v+'</sup>'+esc(t)).join(' ')+'</p>';plain.push(p.b+', capítulo '+c+'.');vs.forEach(x=>plain.push(x[1]))}}
-  if(rdState!==st)return;const el=document.getElementById('rdt');if(el)el.innerHTML=h;st.plain=plain;if(listen)speak()}
+  if(rdState!==st)return;const el=document.getElementById('rdt');if(el)el.innerHTML=h;st.plain=plain;if(st.wait){const w=st.wait;st.wait=null;w()}}
  catch(e){if(rdState!==st)return;const el=document.getElementById('rdt');if(el)el.innerHTML='<p class="load">Não deu para carregar o texto agora. Confira a internet e tente de novo, ou abra em outra tradução pelos links abaixo.</p>'}}
 /* Arte para o status do WhatsApp (1080 x 1920), oferecida quando a pessoa conclui a leitura do dia.
    Estilo calmo: um fundo de céu e mar desenhado no próprio app, texto claro no centro e o selo pequeno embaixo.
@@ -738,7 +749,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if('start' in d){const fr=ls.get('lardiario.seen')!=='1';ls.set('lardiario.seen','1');render();scrollTo(0,0);if(fr)onboard()}
  else if('today' in d){const t=ti>=0?ti:0;swapDx=t>sel?1:-1;sel=t;render()}
  else if(d.read){openReader(sel,+d.read)}
- else if(d.listen){try{if('speechSynthesis' in window)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}openReader(sel,+d.listen,true)}
+ else if(d.listen){const j=+d.listen;rdState={i:sel,j,ref:PLAN[sel][j+1]};speak('Leitura de '+PLAN[sel][j+1]);openReader(sel,j,true)}
  else if('speak' in d){speak()}
  else if(d.finish){const [i,j]=d.finish.split(':').map(Number),k=PLAN[i][0],mm=((state.p[k]|0)&full(i))|(1<<j);state.p[k]=mm;if(mm===full(i)&&i===sel)offerArt=i;closeSheet();render();save(k);if(mm!==full(i))msg('Leitura marcada ✓ Falta '+(nTot(i)-nParts(i))+(nTot(i)-nParts(i)===1?' leitura':' leituras')+' para completar o dia.')}
  else if(d.zoom){zi=Math.min(ZOOMS.length-1,Math.max(0,zi+ +d.zoom));ls.set('lardiario.zoom',String(zi));applyZoom();render();document.querySelectorAll('.sheet [data-zoom]').forEach(x=>{x.disabled=+x.dataset.zoom<0?zi===0:zi===ZOOMS.length-1})}
