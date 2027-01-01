@@ -399,8 +399,8 @@ function render(){ti=tiFor();
   +'<div class="nav2"><button data-go="-1"'+(sel===0?' disabled':'')+'>‹ Dia anterior</button><button data-go="1"'+(sel===364?' disabled':'')+'>Próximo dia ›</button></div>'
   +(sel!==(ti>=0?ti:0)?'<button class="tdy2" data-today>'+(ti>=0?'Voltar para hoje':'Voltar para o dia 1')+'</button>':'')
   +'<p class="when2">'+whenTxt+'</p><h2>Dia '+(sel+1)+' <span>de 365</span></h2><p class="dt2">'+esc(label(sel))+'</p><ul class="reads2">'+reads+'</ul>'
-  +(rd?'<div class="doneb"><p class="ok2">✓ '+(isToday?'Leitura de hoje feita.':'Leitura deste dia feita.')+' Que Deus abençoe!</p><button class="big st" data-share>'+STATUSI+'Postar nos meus status do WhatsApp</button><button class="big alt wa2" data-send>'+WAICON+'Mandar a leitura para alguém</button><button class="undo" data-tog="'+sel+'">Desmarcar este dia</button></div>'
-  :'<button class="main2" data-tog="'+sel+'">'+(isToday?'Já li hoje ✓':'Já li este dia ✓')+'</button>'+(one?'':'<p class="hint2">Leu só uma parte? Use “Marcar só esta leitura”, acima.</p>')+'<button class="big alt wa2" data-send>'+WAICON+'Mandar a leitura para alguém</button>')
+  +(rd?'<div class="doneb"><p class="ok2">✓ '+(isToday?'Leitura de hoje feita.':'Leitura deste dia feita.')+' Que Deus abençoe!</p><button class="big st wa2" data-send>'+WAICON+'Compartilhar minha leitura</button><button class="undo" data-tog="'+sel+'">Desmarcar este dia</button></div>'
+  :'<button class="main2" data-tog="'+sel+'">'+(isToday?'Já li hoje ✓':'Já li este dia ✓')+'</button>'+(one?'':'<p class="hint2">Leu só uma parte? Use “Marcar só esta leitura”, acima.</p>')+'<button class="big alt wa2" data-send>'+WAICON+'Compartilhar minha leitura</button>')
   +'<p class="note" id="msg" role="status"></p></section></div>';
  const prog='<section class="wrap prog"><p>Você leu <b>'+total+'</b> de 365 dias'+(sk>1?'. São <b>'+sk+'</b> dias seguidos!':'.')+'</p><div class="pbar" aria-hidden="true"><i style="width:'+pct+'%"></i></div><div class="more2"><button class="big alt" data-year aria-expanded="'+showYear+'">'+(showYear?'Fechar meu ano':'Ver meu ano')+'</button><button class="big alt" data-more aria-expanded="'+showMore+'">'+(showMore?'Fechar opções':'Mais opções')+'</button></div></section>';
  let year='';
@@ -478,7 +478,7 @@ function speak(){const note=t=>{const e=document.getElementById('rmsg');if(e)e.t
  const next=()=>{if(!spk||!rdState||k>=rdState.plain.length){spk=false;setSpk('Ouvir de novo');return}
   const u=new SpeechSynthesisUtterance(rdState.plain[k++]);u.lang='pt-BR';const v=ptVoice();if(v)u.voice=v;u.rate=.92;u.onend=next;u.onerror=()=>{spk=false;setSpk('Ouvir a leitura')};speechSynthesis.speak(u)};
  next()}
-function onboard(){openSheet('<p class="sk">Bem-vindo ao LAR Diário</p><h3>É simples assim</h3><ol class="ob"><li><b>1</b><span>Toque em <strong>Ler agora</strong> para abrir a leitura do dia. Se preferir, toque em <strong>Ouvir</strong>.</span></li><li><b>2</b><span>Quando terminar, toque em <strong>Já li hoje</strong>.</span></li><li><b>3</b><span>Se quiser, poste nos seus status do WhatsApp para animar os irmãos.</span></li></ol><button class="main2" data-close>Entendi, vamos ler</button>')}
+function onboard(){openSheet('<p class="sk">Bem-vindo ao LAR Diário</p><h3>É simples assim</h3><ol class="ob"><li><b>1</b><span>Toque em <strong>Ler agora</strong> para abrir a leitura do dia. Se preferir, toque em <strong>Ouvir</strong>.</span></li><li><b>2</b><span>Quando terminar, toque em <strong>Já li hoje</strong>.</span></li><li><b>3</b><span>Se quiser, toque em <strong>Compartilhar minha leitura</strong> para postar nos seus status ou mandar para alguém.</span></li></ol><button class="main2" data-close>Entendi, vamos ler</button>')}
 
 /* Janela de baixo: leitura e confirmações. */
 let sheet=null;
@@ -656,9 +656,9 @@ async function drawArt(cv){
  paintStory(ctx,{day:sel+1,date:label(sel),refs:PLAN[sel].slice(1),verse:v?{ref:v[0],text:v[1]}:null,seal,bg,corner:isRead(sel)?'':'L E I T U R A   D O   D I A'});
 }
 let shareMode='status';
-function openShare(mode){shareMode=mode==='send'?'send':'status';
+function openShare(mode){shareMode='send';
  const done=isRead(sel);artVerse=0;
- if(shareMode==='send'){const h='<p class="sk">Dia '+(sel+1)+' · '+esc(label(sel))+'</p><h3>Mandar a leitura para alguém</h3><div class="artw"><canvas id="artcv" width="1080" height="1920" aria-label="Imagem com a leitura do dia"></canvas></div><button class="done" data-sharego>'+WAICON+'Enviar no WhatsApp</button><button class="sc" data-artswap hidden>Trocar versículo</button><p class="sn">Depois de tocar, escolha o WhatsApp e a pessoa ou o grupo. A imagem vai com o texto da leitura e o link do app.</p><button class="sc" data-close>Agora não</button>';
+ if(shareMode==='send'){const h='<p class="sk">Dia '+(sel+1)+' · '+esc(label(sel))+'</p><h3>Compartilhar minha leitura</h3><div class="artw"><canvas id="artcv" width="1080" height="1920" aria-label="Imagem com a leitura do dia"></canvas></div><button class="done" data-sharego>'+WAICON+'Enviar no WhatsApp</button><button class="sc" data-artswap hidden>Trocar versículo</button><p class="sn">Depois de tocar, escolha o WhatsApp. Aí é só escolher “Meu status” ou mandar para uma pessoa ou um grupo. A imagem vai com o texto da leitura e o link do app.</p><button class="sc" data-close>Agora não</button>';
   if(!openSheet(h)){open('https://api.whatsapp.com/send?text='+encodeURIComponent(shareText(sel)),'_blank','noopener');return}
   drawArt(document.getElementById('artcv'));return}
  const html='<p class="sk">Dia '+(sel+1)+' · '+(done?'leitura concluída':'leitura em andamento')+'</p><h3>'+(done?'Postar nos meus status':'Arte para os status')+'</h3><div class="artw"><canvas id="artcv" width="1080" height="1920" aria-label="Arte para o status com as leituras do dia"></canvas></div><button class="done" data-sharego>Postar no WhatsApp</button><button class="sc" data-artswap hidden>Trocar versículo</button><p class="sn">Depois de tocar, escolha o WhatsApp e então “Meu status”. Versículo da Bíblia Livre.</p><button class="sc" data-close>Agora não</button>';
